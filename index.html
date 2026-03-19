@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulador de Esfuerzo Cortante y Normal - Unión con Pernos</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #111a2e;
+    --panel-2: #15213a;
+    --soft: #1d2b49;
+    --line: #2c3c63;
+    --text: #e8eefc;
+    --muted: #9fb0d4;
+    --accent: #4fc3f7;
+    --accent-2: #8be9fd;
+    --ok: #43d17a;
+    --warn: #ffb547;
+    --danger: #ff7070;
+    --shadow: 0 18px 50px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    font-family: "Segoe UI", Inter, Arial, sans-serif;
+    background:
+      radial-gradient(circle at top left, rgba(79,195,247,.10), transparent 26%),
+      radial-gradient(circle at top right, rgba(139,233,253,.08), transparent 30%),
+      linear-gradient(180deg, #0a1120 0%, #0b1220 100%);
+    color: var(--text);
+  }
+
+  .app {
+    width: min(1500px, 96vw);
+    margin: 18px auto 30px;
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 18px;
+  }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02));
+    border: 1px solid rgba(140,170,230,.14);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+  }
+
+  .hero {
+    padding: 22px 22px 18px;
+    border-bottom: 1px solid rgba(140,170,230,.14);
+    background:
+      linear-gradient(135deg, rgba(79,195,247,.18), rgba(79,195,247,0) 55%),
+      linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(79,195,247,.10);
+    color: #c8ecff;
+    border: 1px solid rgba(79,195,247,.22);
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 14px 0 8px;
+    font-size: 28px;
+    line-height: 1.15;
+  }
+
+  .hero p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.45;
+    font-size: 14px;
+  }
+
+  .section {
+    padding: 18px 22px 20px;
+    border-bottom: 1px solid rgba(140,170,230,.10);
+  }
+
+  .section:last-child { border-bottom: none; }
+
+  .section h2 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    color: #dff6ff;
+    letter-spacing: .02em;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    color: #bfd0f2;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    width: 100%;
+    background: #0f1830;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 15px;
+    outline: none;
+    transition: .18s ease;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(79,195,247,.12);
+  }
+
+  .help {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(140,170,230,.12);
+    padding: 12px 14px;
+    border-radius: 16px;
+    gap: 12px;
+  }
+
+  .toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+
+  .legend {
+    display: grid;
+    gap: 10px;
+  }
+
+  .legend .item {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(140,170,230,.10);
+    font-size: 13px;
+    line-height: 1.45;
+    color: #d7e3ff;
+  }
+
+  .main {
+    display: grid;
+    gap: 18px;
+  }
+
+  .topCard {
+    padding: 22px;
+    display: grid;
+    grid-template-columns: 1.2fr .8fr;
+    gap: 18px;
+  }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .metric {
+    padding: 16px;
+    border-radius: 20px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    border: 1px solid rgba(140,170,230,.10);
+    min-height: 108px;
+  }
+
+  .metric .k {
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .metric .v {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .metric .s {
+    font-size: 12px;
+    color: #d8e7ff;
+    margin-top: 8px;
+  }
+
+  .metric.primary {
+    background:
+      linear-gradient(180deg, rgba(79,195,247,.20), rgba(79,195,247,.06));
+    border-color: rgba(79,195,247,.26);
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(140,170,230,.14);
+    background: rgba(255,255,255,.03);
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 16px rgba(79,195,247,.9);
+  }
+
+  .noteBox {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    border: 1px solid rgba(140,170,230,.10);
+    color: #dce7ff;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+
+  .subformula {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(140,170,230,.10);
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 18px;
+    line-height: 1.7;
+    color: #eaf4ff;
+  }
+
+  .vizCard {
+    padding: 20px 22px 22px;
+  }
+
+  .vizHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .vizHead h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .vizWrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .vizPanel {
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(140,170,230,.10);
+    background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+    position: relative;
+    min-height: 430px;
+  }
+
+  .vizPanel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: saturate(1.03) contrast(1.02);
+  }
+
+  .overlayTag {
+    position: absolute;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: rgba(8,13,24,.78);
+    color: #f3f7ff;
+    border: 1px solid rgba(255,255,255,.10);
+    font-size: 12px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 12px 24px rgba(0,0,0,.28);
+  }
+
+  .tag1 { top: 8%; left: 10%; }
+  .tag2 { top: 16%; right: 10%; }
+  .tag3 { bottom: 10%; left: 10%; }
+
+  .svgHolder {
+    height: 100%;
+    min-height: 430px;
+    position: relative;
+  }
+
+  .bottomGrid {
+    display: grid;
+    grid-template-columns: 1.12fr .88fr;
+    gap: 18px;
+  }
+
+  .tableCard, .stepsCard {
+    padding: 20px 22px 22px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid rgba(140,170,230,.10);
+  }
+
+  th, td {
+    padding: 14px 12px;
+    border-bottom: 1px solid rgba(140,170,230,.10);
+    text-align: left;
+    font-size: 14px;
+  }
+
+  th {
+    background: rgba(79,195,247,.10);
+    color: #def4ff;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    font-size: 12px;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  .step {
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(140,170,230,.10);
+    background: rgba(255,255,255,.03);
+    margin-bottom: 12px;
+    line-height: 1.65;
+    color: #e2ecff;
+    font-size: 14px;
+  }
+
+  .badge {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(79,195,247,.12);
+    color: #d9f6ff;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .footer {
+    padding: 16px 22px 20px;
+    color: #8ea4ce;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .accent-pla {
+    --accent: #59d7b2;
+    --accent-2: #8ff0d1;
+  }
+
+  .accent-abs {
+    --accent: #ffb347;
+    --accent-2: #ffd08c;
+  }
+
+  @media (max-width: 1150px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .summary { grid-template-columns: repeat(2, 1fr); }
+    .topCard, .vizWrap, .bottomGrid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 760px) {
+    .grid, .summary { grid-template-columns: 1fr; }
+    .metric .v { font-size: 24px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="panel sidebar">
+    <div class="hero">
+      <div class="eyebrow">Mecánica de materiales · Simulación interactiva</div>
+      <h1>Unión de dos placas con pernos</h1>
+      <p>Esfuerzo cortante promedio en pernos y esfuerzo normal promedio opcional.</p>
+    </div>
+
+    <div class="section">
+      <h2>Entradas</h2>
+      <div class="grid">
+        <div class="field full">
+          <label for="unitSystem">Sistema de unidades</label>
+          <select id="unitSystem">
+            <option value="SI" selected>Sistema Internacional (SI)</option>
+            <option value="EN">Sistema Inglés</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="force">Fuerza axial P</label>
+          <input id="force" type="number" min="0" step="0.01" value="2.5">
+        </div>
+        <div class="field">
+          <label for="forceUnit">Unidad de P</label>
+          <select id="forceUnit"></select>
+        </div>
+
+        <div class="field">
+          <label for="bolts">Número de pernos n</label>
+          <input id="bolts" type="number" min="1" step="1" value="2">
+        </div>
+        <div class="field">
+          <label for="diameter">Diámetro del perno d</label>
+          <input id="diameter" type="number" min="0.1" step="0.1" value="8">
+        </div>
+
+        <div class="field">
+          <label for="diameterUnit">Unidad de d</label>
+          <select id="diameterUnit"></select>
+        </div>
+        <div class="field">
+          <label for="material">Material</label>
+          <select id="material">
+            <option value="PLA" selected>PLA</option>
+            <option value="ABS">ABS</option>
+          </select>
+        </div>
+      </div>
+      <div class="help" style="margin-top:12px;">
+        τ = P/(nA), con A = πd²/4
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Esfuerzo normal opcional</h2>
+      <div class="toggle">
+        <div>
+          <div style="font-weight:600;">Activar σ = P/A</div>
+          <div class="help">A = b·t</div>
+        </div>
+        <input id="normalToggle" type="checkbox" checked>
+      </div>
+
+      <div class="grid" style="margin-top:12px;">
+        <div class="field">
+          <label for="width">Ancho b</label>
+          <input id="width" type="number" min="0.1" step="0.1" value="25">
+        </div>
+        <div class="field">
+          <label for="thickness">Espesor t</label>
+          <input id="thickness" type="number" min="0.1" step="0.1" value="6">
+        </div>
+        <div class="field full">
+          <label for="plateUnit">Unidad de b y t</label>
+          <select id="plateUnit"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Notas</h2>
+      <div class="legend">
+        <div class="item" id="materialBox">
+          <strong>PLA</strong><br>
+          Más rígido, pero más frágil.
+        </div>
+        <div class="item">
+          <strong>Modelo</strong><br>
+          Carga uniforme entre pernos y cortante simple.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="panel topCard">
+      <div>
+        <div class="status"><span class="dot"></span>Actualización automática</div>
+        <div class="summary">
+          <div class="metric primary">
+            <div class="k">τ promedio por perno</div>
+            <div class="v" id="tauValue">--</div>
+            <div class="s">Resultado principal</div>
+          </div>
+          <div class="metric">
+            <div class="k">Área de un perno A</div>
+            <div class="v" id="areaBoltValue">--</div>
+            <div class="s" id="areaBoltSub">A = πd²/4</div>
+          </div>
+          <div class="metric">
+            <div class="k">Carga por perno</div>
+            <div class="v" id="loadPerBoltValue">--</div>
+            <div class="s">P/n</div>
+          </div>
+          <div class="metric">
+            <div class="k">σ promedio</div>
+            <div class="v" id="sigmaValue">--</div>
+            <div class="s">Opcional</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;" class="noteBox" id="insightBox">
+          --
+        </div>
+      </div>
+
+      <div>
+        <div class="subformula" id="replaceBox">
+          Sustitución numérica en tiempo real...
+        </div>
+      </div>
+    </section>
+
+    <section class="panel vizCard">
+      <div class="vizHead">
+        <h2>Prototipo + diagrama interactivo</h2>
+        <div class="status" style="margin:0;"><span class="dot"></span><span id="miniState">Material: PLA · n = 2 · d = 8 mm</span></div>
+      </div>
+
+      <div class="vizWrap">
+        <div class="vizPanel">
+          <img src="prototipo.png" alt="Prototipo de unión con dos placas impresas en 3D">
+          <div class="overlayTag tag1" id="overlayP">P = 2.5 kN</div>
+          <div class="overlayTag tag2" id="overlayD">d = 8 mm</div>
+          <div class="overlayTag tag3" id="overlayN">n = 2 pernos</div>
+        </div>
+
+        <div class="vizPanel">
+          <div class="svgHolder">
+            <svg id="jointSvg" viewBox="0 0 760 470" width="100%" height="100%" aria-label="Diagrama interactivo de unión">
+              <defs>
+                <linearGradient id="bgGrad" x1="0" x2="1">
+                  <stop offset="0%" stop-color="#0f1830"/>
+                  <stop offset="100%" stop-color="#13203f"/>
+                </linearGradient>
+                <linearGradient id="plateTop" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#a6aec4"/>
+                  <stop offset="100%" stop-color="#8f98b1"/>
+                </linearGradient>
+                <linearGradient id="plateBot" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#98a1b8"/>
+                  <stop offset="100%" stop-color="#7f889d"/>
+                </linearGradient>
+                <linearGradient id="boltGrad" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#efe5d7"/>
+                  <stop offset="100%" stop-color="#c1b39e"/>
+                </linearGradient>
+                <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="rgba(0,0,0,.45)" />
+                </filter>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="760" height="470" fill="url(#bgGrad)"></rect>
+
+              <g filter="url(#softShadow)">
+                <polygon points="120,145 470,145 610,65 260,65" fill="url(#plateTop)"></polygon>
+                <polygon points="120,145 470,145 470,205 120,205" fill="#8d96ad"></polygon>
+
+                <polygon points="260,235 610,235 700,182 350,182" fill="url(#plateBot)"></polygon>
+                <polygon points="260,235 610,235 610,292 260,292" fill="#80899f"></polygon>
+              </g>
+
+              <g id="boltGroup"></g>
+
+              <g opacity="0.95">
+                <line x1="55" y1="180" x2="118" y2="180" stroke="var(--accent)" stroke-width="4" marker-end="url(#arrow)"></line>
+                <line x1="640" y1="210" x2="720" y2="210" stroke="var(--accent)" stroke-width="4" marker-end="url(#arrow)"></line>
+                <text x="28" y="170" fill="#dbf6ff" font-size="24" font-weight="700">P</text>
+                <text x="727" y="218" fill="#dbf6ff" font-size="24" font-weight="700">P</text>
+              </g>
+
+              <g id="labels" font-family="Segoe UI, Arial, sans-serif">
+                <line id="dimLine" x1="330" y1="108" x2="330" y2="165" stroke="#bff2ff" stroke-width="2"></line>
+                <line id="dimTickTop" x1="308" y1="108" x2="352" y2="108" stroke="#bff2ff" stroke-width="2"></line>
+                <line id="dimTickBottom" x1="308" y1="165" x2="352" y2="165" stroke="#bff2ff" stroke-width="2"></line>
+                <text id="dLabel" x="368" y="140" fill="#dbf6ff" font-size="18" font-weight="600">d = 8 mm</text>
+                <text id="nLabel" x="455" y="315" fill="#edf7ff" font-size="18" font-weight="600">n = 2 pernos</text>
+                <text id="matLabel" x="36" y="42" fill="#edf7ff" font-size="18" font-weight="600">Placas: PLA</text>
+                <text id="tauLabel" x="36" y="74" fill="#edf7ff" font-size="18" font-weight="600">τ = --</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottomGrid">
+      <section class="panel stepsCard">
+        <h2 style="margin:0 0 14px;">Desarrollo matemático</h2>
+
+        <div class="step">
+          <span class="badge">Paso 1 · Conversión coherente</span><br>
+          <span id="step1">--</span>
+        </div>
+
+        <div class="step">
+          <span class="badge">Paso 2 · Área transversal del perno</span><br>
+          <span id="step2">--</span>
+        </div>
+
+        <div class="step">
+          <span class="badge">Paso 3 · Carga por perno</span><br>
+          <span id="step3">--</span>
+        </div>
+
+        <div class="step">
+          <span class="badge">Paso 4 · Esfuerzo cortante promedio</span><br>
+          <span id="step4">--</span>
+        </div>
+
+        <div class="step">
+          <span class="badge">Paso 5 · Esfuerzo normal promedio</span><br>
+          <span id="step5">--</span>
+        </div>
+      </section>
+
+      <section class="panel tableCard">
+        <h2 style="margin:0 0 14px;">Resumen técnico</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Magnitud</th>
+              <th>Expresión</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Fuerza total</td>
+              <td>P</td>
+              <td id="rowP">--</td>
+            </tr>
+            <tr>
+              <td>Número de pernos</td>
+              <td>n</td>
+              <td id="rowN">--</td>
+            </tr>
+            <tr>
+              <td>Diámetro del perno</td>
+              <td>d</td>
+              <td id="rowD">--</td>
+            </tr>
+            <tr>
+              <td>Área de un perno</td>
+              <td>A = πd²/4</td>
+              <td id="rowA">--</td>
+            </tr>
+            <tr>
+              <td>Carga por perno</td>
+              <td>P/n</td>
+              <td id="rowPn">--</td>
+            </tr>
+            <tr>
+              <td>Esfuerzo cortante</td>
+              <td>τ = P/(nA)</td>
+              <td id="rowTau">--</td>
+            </tr>
+            <tr>
+              <td>Área de placa</td>
+              <td>A = b·t</td>
+              <td id="rowPlateArea">--</td>
+            </tr>
+            <tr>
+              <td>Esfuerzo normal</td>
+              <td>σ = P/A</td>
+              <td id="rowSigma">--</td>
+            </tr>
+            <tr>
+              <td>Material</td>
+              <td>Dato cualitativo</td>
+              <td id="rowMaterial">--</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="footer">
+          Modifica entradas y compara tus resultados manuales con el simulador.
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const inputs = {
+    unitSystem: $('unitSystem'),
+    force: $('force'),
+    forceUnit: $('forceUnit'),
+    bolts: $('bolts'),
+    diameter: $('diameter'),
+    diameterUnit: $('diameterUnit'),
+    material: $('material'),
+    normalToggle: $('normalToggle'),
+    width: $('width'),
+    thickness: $('thickness'),
+    plateUnit: $('plateUnit')
+  };
+
+  const unitConfigs = {
+    SI: {
+      forceUnits: ['N', 'kN'],
+      lengthUnits: ['mm', 'cm', 'm'],
+      defaultForceUnit: 'kN',
+      defaultLengthUnit: 'mm',
+      forceValue: 2.5,
+      diameterValue: 8,
+      widthValue: 25,
+      thicknessValue: 6
+    },
+    EN: {
+      forceUnits: ['lb', 'kip'],
+      lengthUnits: ['in', 'ft'],
+      defaultForceUnit: 'lb',
+      defaultLengthUnit: 'in',
+      forceValue: 500,
+      diameterValue: 0.5,
+      widthValue: 1.0,
+      thicknessValue: 0.25
+    }
+  };
+
+  function setOptions(select, options, selectedValue) {
+    select.innerHTML = '';
+    options.forEach(value => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      if (value === selectedValue) option.selected = true;
+      select.appendChild(option);
+    });
+  }
+
+  function applyUnitSystem(resetValues = false) {
+    const system = inputs.unitSystem.value;
+    const config = unitConfigs[system];
+
+    setOptions(inputs.forceUnit, config.forceUnits, config.defaultForceUnit);
+    setOptions(inputs.diameterUnit, config.lengthUnits, config.defaultLengthUnit);
+    setOptions(inputs.plateUnit, config.lengthUnits, config.defaultLengthUnit);
+
+    if (resetValues) {
+      inputs.force.value = config.forceValue;
+      inputs.diameter.value = config.diameterValue;
+      inputs.width.value = config.widthValue;
+      inputs.thickness.value = config.thicknessValue;
+    }
+  }
+
+  function toN(value, unit) {
+    const v = Number(value) || 0;
+    if (unit === 'kN') return v * 1000;
+    if (unit === 'lb') return v * 4.4482216152605;
+    if (unit === 'kip') return v * 4448.2216152605;
+    return v;
+  }
+
+  function toMm(value, unit) {
+    const v = Number(value) || 0;
+    if (unit === 'cm') return v * 10;
+    if (unit === 'm') return v * 1000;
+    if (unit === 'in') return v * 25.4;
+    if (unit === 'ft') return v * 304.8;
+    return v;
+  }
+
+  function sciHTML(num, digits = 3) {
+    if (!isFinite(num)) return '—';
+    if (num === 0) return '0';
+    const abs = Math.abs(num);
+    if (abs >= 0.01 && abs < 10000) {
+      return Number(num.toFixed(abs < 1 ? 4 : 3)).toLocaleString('es-HN');
+    }
+    const exp = Math.floor(Math.log10(abs));
+    const mant = num / Math.pow(10, exp);
+    return `${Number(mant.toFixed(digits)).toLocaleString('es-HN')} x10<sup>${exp}</sup>`;
+  }
+
+  function fmtValue(num, unit, digits = 3) {
+    return `${sciHTML(num, digits)} ${unit}`;
+  }
+
+  function mm2ToIn2(mm2) {
+    return mm2 / 645.16;
+  }
+
+  function formatArea(mm2, system) {
+    if (system === 'EN') {
+      return `${sciHTML(mm2ToIn2(mm2), 4)} in²`;
+    }
+    return `${sciHTML(mm2, 4)} mm²`;
+  }
+
+  function formatStressFromMPa(mpa, system) {
+    if (mpa === null || !isFinite(mpa)) return 'Desactivado';
+
+    if (system === 'EN') {
+      const psi = mpa * 145.0377377;
+      if (Math.abs(psi) >= 1000) {
+        return `${sciHTML(psi / 1000, 4)} ksi`;
+      }
+      return `${sciHTML(psi, 4)} psi`;
+    }
+
+    return `${sciHTML(mpa, 4)} MPa`;
+  }
+
+  function stressUnitLabel(system, mpa) {
+    if (system === 'EN') {
+      const psi = mpa * 145.0377377;
+      return Math.abs(psi) >= 1000 ? 'ksi' : 'psi';
+    }
+    return 'MPa';
+  }
+
+  function formatForceDisplay(newtons, system) {
+    if (system === 'EN') {
+      const lb = newtons / 4.4482216152605;
+      if (Math.abs(lb) >= 1000) {
+        return `${sciHTML(lb / 1000, 4)} kip`;
+      }
+      return `${sciHTML(lb, 4)} lb`;
+    }
+
+    if (Math.abs(newtons) >= 1000) {
+      return `${sciHTML(newtons / 1000, 4)} kN`;
+    }
+    return `${sciHTML(newtons, 4)} N`;
+  }
+
+  function cleanPositive(v, fallback = 0) {
+    const n = Number(v);
+    return (isFinite(n) && n > 0) ? n : fallback;
+  }
+
+  function materialProfile(material) {
+    if (material === 'ABS') {
+      return {
+        className: 'accent-abs',
+        text: '<strong>ABS</strong><br>Más resistente al impacto y más dúctil.',
+        short: 'ABS: impacto y ductilidad.'
+      };
+    }
+    return {
+      className: 'accent-pla',
+      text: '<strong>PLA</strong><br>Más rígido, pero más frágil.',
+      short: 'PLA: rigidez y fragilidad.'
+    };
+  }
+
+  function makeBolt(cx, cy, r, h) {
+    return `
+      <g>
+        <ellipse cx="${cx}" cy="${cy}" rx="${r * 1.02}" ry="${Math.max(7, r * 0.42)}" fill="#f2e7d7" stroke="#4a4a4a" stroke-width="1.4"></ellipse>
+        <rect x="${cx - r}" y="${cy}" width="${2*r}" height="${h}" fill="url(#boltGrad)" stroke="#545454" stroke-width="1.2"></rect>
+        <ellipse cx="${cx}" cy="${cy + h}" rx="${r}" ry="${Math.max(7, r * 0.42)}" fill="#cdbfa9" opacity=".92" stroke="#525252" stroke-width="1"></ellipse>
+      </g>
+    `;
+  }
+
+  function updateBolts(n, dMm) {
+    const boltGroup = $('boltGroup');
+    const r = Math.max(10, Math.min(24, dMm * 1.2));
+    const topY = 112;
+    const shankH = 170;
+    const baseXs = [330, 430, 530, 630];
+    const positions = [];
+
+    for (let i = 0; i < Math.max(1, Math.min(4, n)); i++) {
+      positions.push(baseXs[i]);
+    }
+
+    let svg = '';
+    positions.forEach((x) => {
+      svg += makeBolt(x, topY, r, shankH);
+    });
+
+    boltGroup.innerHTML = svg;
+
+    const refX = positions[0] || 330;
+    $('dimLine').setAttribute('x1', refX);
+    $('dimLine').setAttribute('x2', refX);
+    $('dimTickTop').setAttribute('x1', refX - 22);
+    $('dimTickTop').setAttribute('x2', refX + 22);
+    $('dimTickBottom').setAttribute('x1', refX - 22);
+    $('dimTickBottom').setAttribute('x2', refX + 22);
+    $('dLabel').setAttribute('x', refX + 38);
+  }
+
+  function update() {
+    const system = inputs.unitSystem.value;
+    const P = toN(inputs.force.value, inputs.forceUnit.value);
+    const n = Math.max(1, Math.round(cleanPositive(inputs.bolts.value, 1)));
+    const dMm = toMm(inputs.diameter.value, inputs.diameterUnit.value);
+    const material = inputs.material.value;
+    const normalOn = inputs.normalToggle.checked;
+    const bMm = toMm(inputs.width.value, inputs.plateUnit.value);
+    const tMm = toMm(inputs.thickness.value, inputs.plateUnit.value);
+
+    const A_bolt = Math.PI * dMm * dMm / 4;
+    const P_per_bolt = P / n;
+    const tauMPa = P_per_bolt / A_bolt;
+    const A_plate = bMm * tMm;
+    const sigmaMPa = normalOn && A_plate > 0 ? P / A_plate : null;
+
+    const mat = materialProfile(material);
+    document.body.classList.remove('accent-pla', 'accent-abs');
+    document.body.classList.add(mat.className);
+    $('materialBox').innerHTML = mat.text;
+
+    $('tauValue').innerHTML = formatStressFromMPa(tauMPa, system);
+    $('areaBoltValue').innerHTML = formatArea(A_bolt, system);
+    $('loadPerBoltValue').innerHTML = formatForceDisplay(P_per_bolt, system);
+    $('sigmaValue').innerHTML = formatStressFromMPa(sigmaMPa, system);
+
+    const forceText = `${Number(inputs.force.value || 0).toLocaleString('es-HN')} ${inputs.forceUnit.value}`;
+    const dText = `${Number(inputs.diameter.value || 0).toLocaleString('es-HN')} ${inputs.diameterUnit.value}`;
+    const nText = `${n} perno${n === 1 ? '' : 's'}`;
+
+    $('overlayP').innerHTML = `P = ${forceText}`;
+    $('overlayD').innerHTML = `d = ${dText}`;
+    $('overlayN').innerHTML = `n = ${nText}`;
+
+    $('miniState').innerHTML = `Sistema: ${system === 'SI' ? 'SI' : 'Inglés'} · Material: ${material} · n = ${n} · d = ${dText}`;
+    $('dLabel').textContent = `d = ${dText}`;
+    $('nLabel').textContent = `n = ${nText}`;
+    $('matLabel').textContent = `Placas: ${material}`;
+    $('tauLabel').innerHTML = `τ = ${formatStressFromMPa(tauMPa, system)}`;
+
+    $('replaceBox').innerHTML = `
+      τ = P/(nA)<br>
+      τ = ${sciHTML(P)} / (${n} · ${sciHTML(A_bolt)}) N/mm²<br>
+      τ = ${formatStressFromMPa(tauMPa, system)}
+    `;
+
+    $('insightBox').innerHTML = `
+      P/n = <strong>${formatForceDisplay(P_per_bolt, system)}</strong><br>
+      τ = <strong>${formatStressFromMPa(tauMPa, system)}</strong>
+    `;
+
+    $('step1').innerHTML = `
+      P = ${forceText} = ${fmtValue(P, 'N')}<br>
+      d = ${dText} = ${fmtValue(dMm, 'mm')}<br>
+      n = ${n}
+    `;
+
+    $('step2').innerHTML = `
+      A = πd²/4 = π(${sciHTML(dMm)})²/4 = ${fmtValue(A_bolt, 'mm²')}<br>
+      Área mostrada = ${formatArea(A_bolt, system)}
+    `;
+
+    $('step3').innerHTML = `
+      P/n = ${fmtValue(P, 'N')} / ${n} = ${fmtValue(P_per_bolt, 'N')}<br>
+      Carga mostrada = ${formatForceDisplay(P_per_bolt, system)}
+    `;
+
+    $('step4').innerHTML = `
+      τ = P/(nA) = ${sciHTML(P)} / (${n} · ${sciHTML(A_bolt)}) = ${sciHTML(tauMPa)} N/mm²<br>
+      Resultado mostrado = <strong>${formatStressFromMPa(tauMPa, system)}</strong>
+    `;
+
+    if (normalOn) {
+      $('step5').innerHTML = `
+        A placa = b·t = (${sciHTML(bMm)})(${sciHTML(tMm)}) = ${fmtValue(A_plate, 'mm²')}<br>
+        σ = P/A = ${sciHTML(P)} / ${sciHTML(A_plate)} = ${sciHTML(sigmaMPa)} N/mm²<br>
+        Resultado mostrado = <strong>${formatStressFromMPa(sigmaMPa, system)}</strong>
+      `;
+    } else {
+      $('step5').innerHTML = 'Módulo desactivado.';
+    }
+
+    $('rowP').innerHTML = forceText + ` = ` + formatForceDisplay(P, system);
+    $('rowN').textContent = nText;
+    $('rowD').innerHTML = dText;
+    $('rowA').innerHTML = formatArea(A_bolt, system);
+    $('rowPn').innerHTML = formatForceDisplay(P_per_bolt, system);
+    $('rowTau').innerHTML = formatStressFromMPa(tauMPa, system);
+    $('rowPlateArea').innerHTML = normalOn ? formatArea(A_plate, system) : 'Desactivado';
+    $('rowSigma').innerHTML = sigmaMPa !== null ? formatStressFromMPa(sigmaMPa, system) : 'Desactivado';
+    $('rowMaterial').textContent = mat.short;
+
+    updateBolts(n, dMm);
+  }
+
+  inputs.unitSystem.addEventListener('change', () => {
+    applyUnitSystem(true);
+    update();
+  });
+
+  Object.values(inputs).forEach(el => {
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  });
+
+  applyUnitSystem(false);
+  update();
+</script>
+</body>
+</html>
